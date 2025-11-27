@@ -1,0 +1,53 @@
+version: '3.8' # Always specify a version
+services:
+  frontend:
+    # Assuming you have a Dockerfile in your frontend directory
+    # or you'll be building it
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend # Use a more specific name if needed
+    ports:
+      - "5173:5173" # Example Vite port (adjust as needed)
+    depends_on:
+      - backend
+    networks:
+      - voting-net
+
+  backend:
+    # Assuming you have a Dockerfile for your backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend # Use a more specific name if needed
+    ports:
+      - "8080:8080" # Example Spring Boot/Java port (adjust as needed)
+    depends_on:
+      - db
+    networks:
+      - voting-net
+
+  db:
+    image: mysql:8.0
+    container_name: voting-db
+    restart: always
+    environment:
+      # NOTE: Using 'root' for password in development is common,
+      # but should NEVER be done in production.
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: onlinevoting
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+    ports:
+      # Optional: Maps the container's internal port to your host machine
+      - "3306:3306"
+    volumes:
+      # Recommended: Use a named volume for persistent database data
+      - db_data:/var/lib/mysql
+    networks:
+      - voting-net
+
+networks:
+  voting-net:
+    driver: bridge
+
+volumes:
+  db_data: # Define the named volume for the database

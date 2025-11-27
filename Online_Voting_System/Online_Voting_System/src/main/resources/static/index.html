@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Online_Voting_System (Vanilla JS)</title>
+    <style>
+      :root{
+        --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#94a3b8; --glass: rgba(255,255,255,0.04);
+      }
+      *{box-sizing:border-box}
+      body{
+        margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial; background: linear-gradient(120deg,#071428 0%, #0b2438 60%); color:#e6eef6; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px;
+      }
+      .wrap{width:100%;max-width:1100px; display:grid; grid-template-columns: 360px 1fr; gap:24px;}
+      .panel{background:linear-gradient(180deg,var(--card), rgba(8,14,24,0.7)); border-radius:16px; padding:18px; box-shadow:0 8px 30px rgba(2,6,23,0.6);}
+      header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+      .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700}
+      h1{font-size:18px;margin:0}
+      p.lead{margin:0;color:var(--muted);font-size:13px}
+
+      /* auth form */
+      .tabs{display:flex;gap:6px;margin-top:12px}
+      .tabs button{flex:1;padding:8px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+      .tabs button.active{background:var(--glass);color:#fff}
+
+      form{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+      input,select{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:inherit}
+      .row{display:flex;gap:8px}
+      .btn{padding:10px;border-radius:8px;border:0;cursor:pointer;background:linear-gradient(90deg,var(--accent),#7c3aed);color:#022; font-weight:600}
+      .ghost{background:transparent;border:1px dashed rgba(255,255,255,0.06)}
+
+      /* main area */
+      .toolbar{display:flex;align-items:center;justify-content:space-between}
+      .card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+      .party{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));padding:14px;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+      .party h3{margin:0}
+      .party p{margin:0;color:var(--muted);font-size:13px}
+      .big{font-size:32px;font-weight:700}
+
+      .small{font-size:13px;color:var(--muted)}
+      .notice{padding:10px;background:rgba(255,255,255,0.02);border-radius:8px;color:var(--muted)}
+
+      /* votes */
+      .results{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+      .result{padding:10px;border-radius:10px;background:rgba(255,255,255,0.02);min-width:140px}
+
+      footer{margin-top:12px;color:var(--muted);font-size:13px}
+
+      /* animations */
+      .logo{animation:spin 8s linear infinite}
+      @keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+
+      /* responsive */
+      @media (max-width:900px){.wrap{grid-template-columns:1fr;}}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- left panel: auth / register -->
+      <div class="panel" id="authPanel">
+        <header>
+          <div class="logo">OV</div>
+          <div>
+            <h1>Online_Voting_System</h1>
+            <p class="lead">Vanilla JS demo — no backend. Uses localStorage.</p>
+          </div>
+        </header>
+
+        <div class="tabs">
+          <button id="tabVoter" class="active">Voter</button>
+          <button id="tabAdmin">Admin</button>
+        </div>
+
+        <div id="voterForms">
+          <form id="vRegisterForm">
+            <h3>Voter Register</h3>
+            <input required id="voterName" placeholder="Full name" />
+            <input required id="voterEmail" placeholder="Email" />
+            <input required id="voterPassword" placeholder="Password" type="password" />
+            <div class="row"><button class="btn" type="submit">Register</button><button type="button" class="ghost" id="vToLogin">Login</button></div>
+          </form>
+
+          <form id="vLoginForm" style="display:none">
+            <h3>Voter Login</h3>
+            <input required id="vLoginEmail" placeholder="Email" />
+            <input required id="vLoginPassword" placeholder="Password" type="password" />
+            <div class="row"><button class="btn" id="vLoginBtn">Login</button><button type="button" class="ghost" id="vToRegister">Register</button></div>
+          </form>
+        </div>
+
+        <div id="adminForms" style="display:none;">
+          <form id="aRegisterForm">
+            <h3>Admin Register</h3>
+            <input required id="adminName" placeholder="Admin name" />
+            <input required id="adminEmail" placeholder="Email" />
+            <input required id="adminPassword" placeholder="Password" type="password" />
+            <div class="row"><button class="btn" type="submit">Register</button><button type="button" class="ghost" id="aToLogin">Login</button></div>
+          </form>
+
+          <form id="aLoginForm" style="display:none">
+            <h3>Admin Login</h3>
+            <input required id="aLoginEmail" placeholder="Email" />
+            <input required id="aLoginPassword" placeholder="Password" type="password" />
+            <div class="row"><button class="btn" id="aLoginBtn">Login</button><button type="button" class="ghost" id="aToRegister">Register</button></div>
+          </form>
+        </div>
+
+        <footer>
+          Tip: all data stored in browser localStorage. To reset, open DevTools → Application → Clear Storage.
+        </footer>
+      </div>
+
+      <!-- right panel: app -->
+      <div class="panel" id="appPanel">
+        <div class="toolbar">
+          <div>
+            <h2 id="welcome">Welcome, Guest</h2>
+            <div class="small" id="roleInfo">Not logged in</div>
+          </div>
+          <div class="row">
+            <button class="ghost" id="logoutBtn" style="display:none">Logout</button>
+            <button class="ghost" id="resetBtn">Reset Demo</button>
+          </div>
+        </div>
+
+        <div id="mainContent">
+          <div class="notice">Use the left panel to register or login as Voter or Admin. Admin can add parties; voters can vote once.</div>
+
+          <section style="margin-top:12px">
+            <div style="display:flex;gap:8px;align-items:center">
+              <h3 style="margin:0">Parties</h3>
+              <div class="small" style="margin-left:6px;color:var(--muted)">Click a party to vote</div>
+            </div>
+
+            <div style="margin-top:10px">
+              <form id="addPartyForm" style="display:none">
+                <input id="partyName" placeholder="Party name" />
+                <div class="row" style="margin-top:8px"><button class="btn" type="submit">Add Party</button><button type="button" class="ghost" id="toggleSeed">Seed</button></div>
+              </form>
+            </div>
+
+            <div class="card-list" id="partiesList" style="margin-top:12px"></div>
+          </section>
+
+          <section>
+            <h3 style="margin-top:16px">Results</h3>
+            <div class="results" id="resultsArea"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ---------- Utilities & storage ---------- */
+      const DB = {
+        voters: JSON.parse(localStorage.getItem('ov_voters')||'[]'),
+        admins: JSON.parse(localStorage.getItem('ov_admins')||'[]'),
+        parties: JSON.parse(localStorage.getItem('ov_parties')||'[]'),
+        votes: JSON.parse(localStorage.getItem('ov_votes')||'{}'),
+        session: JSON.parse(localStorage.getItem('ov_session')||'null')
+      }
+      function save(){
+        localStorage.setItem('ov_voters', JSON.stringify(DB.voters));
+        localStorage.setItem('ov_admins', JSON.stringify(DB.admins));
+        localStorage.setItem('ov_parties', JSON.stringify(DB.parties));
+        localStorage.setItem('ov_votes', JSON.stringify(DB.votes));
+        localStorage.setItem('ov_session', JSON.stringify(DB.session));
+      }
+
+      /* ---------- Demo seed ---------- */
+      function seedDemo(){
+        if(DB.parties.length) return;
+        DB.parties.push({id:uid(), name:'People First', desc:'Community-first platform', color:'#7c3aed'});
+        DB.parties.push({id:uid(), name:'Progress Party', desc:'Innovation and growth', color:'#06b6d4'});
+        DB.parties.push({id:uid(), name:'Green Alliance', desc:'Environment & health', color:'#22c55e'});
+        save(); renderParties(); renderResults();
+      }
+
+      /* ---------- ids ---------- */
+      function uid(){return Math.random().toString(36).slice(2,9)}
+
+      /* ---------- DOM refs ---------- */
+      const tabVoter = document.getElementById('tabVoter');
+      const tabAdmin = document.getElementById('tabAdmin');
+      const voterForms = document.getElementById('voterForms');
+      const adminForms = document.getElementById('adminForms');
+      const vRegisterForm = document.getElementById('vRegisterForm');
+      const vLoginForm = document.getElementById('vLoginForm');
+      const aRegisterForm = document.getElementById('aRegisterForm');
+      const aLoginForm = document.getElementById('aLoginForm');
+      const vToLogin = document.getElementById('vToLogin');
+      const vToRegister = document.getElementById('vToRegister');
+      const aToLogin = document.getElementById('aToLogin');
+      const aToRegister = document.getElementById('aToRegister');
+      const welcome = document.getElementById('welcome');
+      const roleInfo = document.getElementById('roleInfo');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const addPartyForm = document.getElementById('addPartyForm');
+      const partyName = document.getElementById('partyName');
+      const partiesList = document.getElementById('partiesList');
+      const resultsArea = document.getElementById('resultsArea');
+      const toggleSeed = document.getElementById('toggleSeed');
+
+      /* ---------- tab switching ---------- */
+      tabVoter.addEventListener('click', ()=>{tabVoter.classList.add('active'); tabAdmin.classList.remove('active'); voterForms.style.display='block'; adminForms.style.display='none'})
+      tabAdmin.addEventListener('click', ()=>{tabAdmin.classList.add('active'); tabVoter.classList.remove('active'); adminForms.style.display='block'; voterForms.style.display='none'})
+
+      vToLogin.addEventListener('click', ()=>{vRegisterForm.style.display='none'; vLoginForm.style.display='block'})
+      vToRegister.addEventListener('click', ()=>{vRegisterForm.style.display='block'; vLoginForm.style.display='none'})
+      aToLogin.addEventListener('click', ()=>{aRegisterForm.style.display='none'; aLoginForm.style.display='block'})
+      aToRegister.addEventListener('click', ()=>{aRegisterForm.style.display='block'; aLoginForm.style.display='none'})
+
+      /* ---------- register / login handlers ---------- */
+      vRegisterForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const name = document.getElementById('voterName').value.trim();
+        const email = document.getElementById('voterEmail').value.trim().toLowerCase();
+        const pw = document.getElementById('voterPassword').value;
+        if(DB.voters.find(x=>x.email===email)){alert('Voter already exists'); return}
+        DB.voters.push({id:uid(), name, email, pw, voted:false}); save();
+        alert('Voter registered — please login'); vRegisterForm.reset(); vRegisterForm.style.display='none'; vLoginForm.style.display='block';
+      })
+
+      vLoginForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const email = document.getElementById('vLoginEmail').value.trim().toLowerCase();
+        const pw = document.getElementById('vLoginPassword').value;
+        const user = DB.voters.find(x=>x.email===email && x.pw===pw);
+        if(!user){alert('Invalid credentials'); return}
+        DB.session = {type:'voter', id:user.id}; save(); updateUI();
+      })
+
+      aRegisterForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const name = document.getElementById('adminName').value.trim();
+        const email = document.getElementById('adminEmail').value.trim().toLowerCase();
+        const pw = document.getElementById('adminPassword').value;
+        if(DB.admins.find(x=>x.email===email)){alert('Admin already exists'); return}
+        DB.admins.push({id:uid(), name, email, pw}); save();
+        alert('Admin registered — please login'); aRegisterForm.reset(); aRegisterForm.style.display='none'; aLoginForm.style.display='block';
+      })
+
+      aLoginForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const email = document.getElementById('aLoginEmail').value.trim().toLowerCase();
+        const pw = document.getElementById('aLoginPassword').value;
+        const user = DB.admins.find(x=>x.email===email && x.pw===pw);
+        if(!user){alert('Invalid credentials'); return}
+        DB.session = {type:'admin', id:user.id}; save(); updateUI();
+      })
+
+      /* ---------- logout / reset ---------- */
+      logoutBtn.addEventListener('click', ()=>{DB.session=null; save(); updateUI();})
+      resetBtn.addEventListener('click', ()=>{if(confirm('Clear all demo data?')){localStorage.removeItem('ov_voters'); localStorage.removeItem('ov_admins'); localStorage.removeItem('ov_parties'); localStorage.removeItem('ov_votes'); localStorage.removeItem('ov_session'); location.reload()}})
+
+      /* ---------- parties CRUD & voting ---------- */
+      addPartyForm.addEventListener('submit', e=>{e.preventDefault(); const name = partyName.value.trim(); if(!name) return; DB.parties.push({id:uid(), name, desc:'', color:'#'+Math.floor(Math.random()*16777215).toString(16)}); save(); partyName.value=''; renderParties(); renderResults();})
+      toggleSeed.addEventListener('click', ()=>{seedDemo(); toggleSeed.disabled=true})
+
+      function renderParties(){
+        partiesList.innerHTML='';
+        if(!DB.parties.length){partiesList.innerHTML='<div class="notice">No parties found.</div>'; return}
+        DB.parties.forEach(p=>{
+          const el = document.createElement('div'); el.className='party';
+          el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:46px;height:46px;border-radius:8px;background:${p.color};display:flex;align-items:center;justify-content:center;font-weight:700">${p.name.slice(0,2).toUpperCase()}</div><div><h3>${p.name}</h3><p class="small">${p.desc||'—'}</p></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><div class="small" id="count-${p.id}">Votes: ${DB.votes[p.id]||0}</div><div><button class="btn" data-id="${p.id}">Vote</button></div></div>`;
+          partiesList.appendChild(el);
+        });
+        partiesList.querySelectorAll('button.btn').forEach(b=>b.addEventListener('click', onVote));
+      }
+
+      function onVote(e){
+        const pid = e.currentTarget.dataset.id;
+        if(!DB.session || DB.session.type!=='voter'){alert('You must login as a voter to vote'); return}
+        const voter = DB.voters.find(x=>x.id===DB.session.id);
+        if(!voter) {alert('Session invalid'); DB.session=null; save(); updateUI(); return}
+        if(voter.voted){alert('You have already voted'); return}
+        if(!confirm('Confirm your vote?')) return;
+        DB.votes[pid] = (DB.votes[pid]||0)+1; voter.voted = true; save(); renderParties(); renderResults(); alert('Vote recorded — thank you!')
+      }
+
+      function renderResults(){
+        resultsArea.innerHTML='';
+        if(!DB.parties.length){resultsArea.innerHTML='<div class="notice">No results to show</div>'; return}
+        DB.parties.forEach(p=>{
+          const r = document.createElement('div'); r.className='result';
+          r.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:28px;height:28px;border-radius:8px;background:${p.color};display:flex;align-items:center;justify-content:center;font-weight:700">${p.name[0]}</div><div><div style="font-weight:700">${p.name}</div><div class="small">${DB.votes[p.id]||0} votes</div></div></div>`;
+          resultsArea.appendChild(r);
+        })
+      }
+
+      /* ---------- UI update ---------- */
+      function updateUI(){
+        // session aware
+        if(DB.session){
+          logoutBtn.style.display='inline-block';
+          const user = (DB.session.type==='voter') ? DB.voters.find(x=>x.id===DB.session.id) : DB.admins.find(x=>x.id===DB.session.id);
+          welcome.textContent = user ? `Welcome, ${user.name}` : 'Welcome';
+          roleInfo.textContent = DB.session.type==='voter' ? (user && user.voted ? 'Voter — already voted' : 'Voter — can vote') : 'Admin — manage parties';
+          // show admin controls
+          addPartyForm.style.display = DB.session.type==='admin' ? 'block' : 'none';
+        } else {
+          logoutBtn.style.display='none'; welcome.textContent='Welcome, Guest'; roleInfo.textContent='Not logged in'; addPartyForm.style.display='none';
+        }
+        renderParties(); renderResults();
+      }
+
+      /* ---------- initial load ---------- */
+      seedDemo(); updateUI();
+
+      // small UX: press Enter on login forms
+      document.querySelectorAll('form').forEach(f=>f.addEventListener('keydown', e=>{ if(e.key==='Enter'){ /* allow submit */ }}));
+    </script>
+  </body>
+</html>
